@@ -11,12 +11,23 @@ interface CalculationData {
   total: number;
 }
 
+const CURRENCIES = {
+  USD: { code: 'USD', symbol: '$', name: 'US Dollar' },
+  EUR: { code: 'EUR', symbol: '€', name: 'Euro' },
+  GBP: { code: 'GBP', symbol: '£', name: 'British Pound' },
+  JPY: { code: 'JPY', symbol: '¥', name: 'Japanese Yen' },
+  CAD: { code: 'CAD', symbol: 'C$', name: 'Canadian Dollar' },
+  AUD: { code: 'AUD', symbol: 'A$', name: 'Australian Dollar' },
+  CHF: { code: 'CHF', symbol: 'CHF', name: 'Swiss Franc' },
+};
+
 export default function CompoundInterestCalculator() {
   const [initialAmount, setInitialAmount] = useState(10000);
   const [annualRate, setAnnualRate] = useState(7);
   const [years, setYears] = useState(30);
   const [compoundFrequency, setCompoundFrequency] = useState(12);
   const [additionalMonthly, setAdditionalMonthly] = useState(100);
+  const [currency, setCurrency] = useState<keyof typeof CURRENCIES>('USD');
 
   const chartData = useMemo(() => {
     const data: CalculationData[] = [];
@@ -51,7 +62,7 @@ export default function CompoundInterestCalculator() {
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
-      currency: 'USD',
+      currency: CURRENCIES[currency].code,
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(value);
@@ -70,13 +81,31 @@ export default function CompoundInterestCalculator() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           {/* Input Controls */}
           <div className="lg:col-span-1 space-y-6">
+            {/* Currency Selector */}
+            <div className="bg-card rounded-xl p-6 shadow-sm border border-border">
+              <label className="block text-sm font-semibold text-foreground mb-3">
+                Currency
+              </label>
+              <select
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value as keyof typeof CURRENCIES)}
+                className="w-full px-3 py-2 bg-secondary text-foreground rounded-lg border border-input focus:outline-none focus:ring-2 focus:ring-accent"
+              >
+                {Object.entries(CURRENCIES).map(([key, { name, symbol }]) => (
+                  <option key={key} value={key}>
+                    {name} ({symbol})
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {/* Initial Investment */}
             <div className="bg-card rounded-xl p-6 shadow-sm border border-border">
               <label className="block text-sm font-semibold text-foreground mb-3">
                 Initial Investment
               </label>
               <div className="flex items-center gap-2 mb-4">
-                <span className="text-foreground text-sm">$</span>
+                <span className="text-foreground text-sm">{CURRENCIES[currency].symbol}</span>
                 <input
                   type="number"
                   value={initialAmount}
@@ -170,7 +199,7 @@ export default function CompoundInterestCalculator() {
                 Monthly Contribution
               </label>
               <div className="flex items-center gap-2 mb-4">
-                <span className="text-foreground text-sm">$</span>
+                <span className="text-foreground text-sm">{CURRENCIES[currency].symbol}</span>
                 <input
                   type="number"
                   value={additionalMonthly}
