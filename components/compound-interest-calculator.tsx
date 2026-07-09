@@ -21,6 +21,17 @@ const CURRENCIES = {
   CHF: { code: 'CHF', symbol: 'CHF', name: 'Swiss Franc' },
 };
 
+const INVESTMENT_TYPES = {
+  savings: { name: 'Savings Account', rate: 3.5, compound: 12, color: '#0066cc' },
+  cd: { name: 'Certificate of Deposit (CD)', rate: 4.8, compound: 12, color: '#0099ff' },
+  moneymarket: { name: 'Money Market Account', rate: 4.5, compound: 12, color: '#33ccff' },
+  bonds: { name: 'Bonds', rate: 6.5, compound: 1, color: '#ff9933' },
+  stocks: { name: 'Stock Market', rate: 10, compound: 1, color: '#d4ff00' },
+  crypto: { name: 'Cryptocurrency', rate: 15, compound: 365, color: '#ff6b6b' },
+  shares: { name: 'Shares', rate: 8, compound: 1, color: '#ffa500' },
+  fixeddeposit: { name: 'Fixed Deposit', rate: 5.5, compound: 4, color: '#4dd0e1' },
+};
+
 export default function CompoundInterestCalculator() {
   const [initialAmount, setInitialAmount] = useState(10000);
   const [annualRate, setAnnualRate] = useState(7);
@@ -28,11 +39,17 @@ export default function CompoundInterestCalculator() {
   const [compoundFrequency, setCompoundFrequency] = useState(12);
   const [additionalMonthly, setAdditionalMonthly] = useState(100);
   const [currency, setCurrency] = useState<keyof typeof CURRENCIES>('USD');
+  const [investmentType, setInvestmentType] = useState<keyof typeof INVESTMENT_TYPES>('stocks');
+  const [useCustomRate, setUseCustomRate] = useState(false);
+
+  const currentInvestment = INVESTMENT_TYPES[investmentType];
+  const displayRate = useCustomRate ? annualRate : currentInvestment.rate;
+  const displayFrequency = useCustomRate ? compoundFrequency : currentInvestment.compound;
 
   const chartData = useMemo(() => {
     const data: CalculationData[] = [];
-    const r = annualRate / 100;
-    const n = compoundFrequency;
+    const r = displayRate / 100;
+    const n = displayFrequency;
 
     for (let year = 0; year <= years; year++) {
       // Compound interest formula: A = P(1 + r/n)^(nt)
@@ -53,7 +70,7 @@ export default function CompoundInterestCalculator() {
       });
     }
     return data;
-  }, [initialAmount, annualRate, years, compoundFrequency, additionalMonthly]);
+  }, [initialAmount, displayRate, years, displayFrequency, additionalMonthly]);
 
   const finalData = chartData[chartData.length - 1];
   const totalInvested = initialAmount + (additionalMonthly * 12 * years);
@@ -99,6 +116,43 @@ export default function CompoundInterestCalculator() {
               </select>
             </div>
 
+            {/* Investment Type Selector */}
+            <div className="bg-card rounded-xl p-6 shadow-sm border border-border">
+              <label className="block text-sm font-semibold text-foreground mb-3">
+                Investment Type
+              </label>
+              <select
+                value={investmentType}
+                onChange={(e) => {
+                  setInvestmentType(e.target.value as keyof typeof INVESTMENT_TYPES);
+                  setUseCustomRate(false);
+                }}
+                className="w-full px-3 py-2 bg-secondary text-foreground rounded-lg border border-input focus:outline-none focus:ring-2 focus:ring-accent"
+              >
+                {Object.entries(INVESTMENT_TYPES).map(([key, { name, rate }]) => (
+                  <option key={key} value={key}>
+                    {name} (~{rate}%)
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-muted-foreground mt-3">
+                Default rate: <span className="font-semibold text-foreground">{currentInvestment.rate}%</span>
+              </p>
+            </div>
+
+            {/* Custom Rate Toggle */}
+            <div className="bg-card rounded-xl p-6 shadow-sm border border-border">
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={useCustomRate}
+                  onChange={(e) => setUseCustomRate(e.target.checked)}
+                  className="w-4 h-4 rounded border-input cursor-pointer"
+                />
+                <span className="text-sm font-semibold text-foreground">Use custom rate & frequency</span>
+              </label>
+            </div>
+
             {/* Initial Investment */}
             <div className="bg-card rounded-xl p-6 shadow-sm border border-border">
               <label className="block text-sm font-semibold text-foreground mb-3">
@@ -124,31 +178,33 @@ export default function CompoundInterestCalculator() {
               />
             </div>
 
-            {/* Annual Rate */}
-            <div className="bg-card rounded-xl p-6 shadow-sm border border-border">
-              <label className="block text-sm font-semibold text-foreground mb-3">
-                Annual Interest Rate
-              </label>
-              <div className="flex items-center gap-2 mb-4">
+            {/* Annual Rate - Only show if custom */}
+            {useCustomRate && (
+              <div className="bg-card rounded-xl p-6 shadow-sm border border-border">
+                <label className="block text-sm font-semibold text-foreground mb-3">
+                  Annual Interest Rate
+                </label>
+                <div className="flex items-center gap-2 mb-4">
+                  <input
+                    type="number"
+                    value={annualRate}
+                    onChange={(e) => setAnnualRate(Number(e.target.value))}
+                    step="0.1"
+                    className="flex-1 px-3 py-2 bg-secondary text-foreground rounded-lg border border-input focus:outline-none focus:ring-2 focus:ring-accent"
+                  />
+                  <span className="text-foreground text-sm">%</span>
+                </div>
                 <input
-                  type="number"
+                  type="range"
+                  min="0"
+                  max="15"
+                  step="0.1"
                   value={annualRate}
                   onChange={(e) => setAnnualRate(Number(e.target.value))}
-                  step="0.1"
-                  className="flex-1 px-3 py-2 bg-secondary text-foreground rounded-lg border border-input focus:outline-none focus:ring-2 focus:ring-accent"
+                  className="w-full accent-accent"
                 />
-                <span className="text-foreground text-sm">%</span>
               </div>
-              <input
-                type="range"
-                min="0"
-                max="15"
-                step="0.1"
-                value={annualRate}
-                onChange={(e) => setAnnualRate(Number(e.target.value))}
-                className="w-full accent-accent"
-              />
-            </div>
+            )}
 
             {/* Years */}
             <div className="bg-card rounded-xl p-6 shadow-sm border border-border">
@@ -175,23 +231,25 @@ export default function CompoundInterestCalculator() {
               />
             </div>
 
-            {/* Compounding Frequency */}
-            <div className="bg-card rounded-xl p-6 shadow-sm border border-border">
-              <label className="block text-sm font-semibold text-foreground mb-3">
-                Compounding Frequency
-              </label>
-              <select
-                value={compoundFrequency}
-                onChange={(e) => setCompoundFrequency(Number(e.target.value))}
-                className="w-full px-3 py-2 bg-secondary text-foreground rounded-lg border border-input focus:outline-none focus:ring-2 focus:ring-accent"
-              >
-                <option value={1}>Annually</option>
-                <option value={2}>Semi-Annually</option>
-                <option value={4}>Quarterly</option>
-                <option value={12}>Monthly</option>
-                <option value={365}>Daily</option>
-              </select>
-            </div>
+            {/* Compounding Frequency - Only show if custom */}
+            {useCustomRate && (
+              <div className="bg-card rounded-xl p-6 shadow-sm border border-border">
+                <label className="block text-sm font-semibold text-foreground mb-3">
+                  Compounding Frequency
+                </label>
+                <select
+                  value={compoundFrequency}
+                  onChange={(e) => setCompoundFrequency(Number(e.target.value))}
+                  className="w-full px-3 py-2 bg-secondary text-foreground rounded-lg border border-input focus:outline-none focus:ring-2 focus:ring-accent"
+                >
+                  <option value={1}>Annually</option>
+                  <option value={2}>Semi-Annually</option>
+                  <option value={4}>Quarterly</option>
+                  <option value={12}>Monthly</option>
+                  <option value={365}>Daily</option>
+                </select>
+              </div>
+            )}
 
             {/* Monthly Contribution */}
             <div className="bg-card rounded-xl p-6 shadow-sm border border-border">
